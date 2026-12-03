@@ -16,7 +16,7 @@ function isStandaloneMode(): boolean {
 // Register PWA Service Worker for instant offline iPhone Home Screen launch
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
