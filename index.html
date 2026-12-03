@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>NEON CITY 2 — Top-Down Open-World Crime Sandbox</title>
+    <meta
+      name="description"
+      content="Retro-futuristic top-down open-world crime sandbox inspired by GTA2, built for iPhone Home Screen launch."
+    />
+
+    <!-- iPhone / iOS Home Screen Full-Screen Web App (PWA) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NEON CITY 2" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#080a12" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Top HUD Overlay -->
+      <div id="hud" class="hud hidden" aria-hidden="true">
+        <div class="hud-top">
+          <!-- Left: Minimap + Gang Respect -->
+          <div class="hud-left">
+            <div class="radar-frame">
+              <canvas id="radar-canvas" width="136" height="136"></canvas>
+              <div class="radar-label" id="district-label">ZAIBATSU PLAZA</div>
+            </div>
+            <div class="gang-panel" id="gang-panel">
+              <div class="gang-row" data-gang="yakuza">
+                <span class="gang-dot yakuza"></span>
+                <span class="gang-name">YAK</span>
+                <div class="gang-bar"><div class="gang-fill yakuza" id="respect-yakuza"></div></div>
+              </div>
+              <div class="gang-row" data-gang="zaibatsu">
+                <span class="gang-dot zaibatsu"></span>
+                <span class="gang-name">ZAI</span>
+                <div class="gang-bar"><div class="gang-fill zaibatsu" id="respect-zaibatsu"></div></div>
+              </div>
+              <div class="gang-row" data-gang="loonies">
+                <span class="gang-dot loonies"></span>
+                <span class="gang-name">LOO</span>
+                <div class="gang-bar"><div class="gang-fill loonies" id="respect-loonies"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center: Active Mission Bar -->
+          <div class="hud-center">
+            <div class="mission-pill hidden" id="mission-pill">
+              <div class="mission-title" id="mission-title">HOTWIRE HEIST</div>
+              <div class="mission-desc" id="mission-desc">Steal the Miara and deliver it to the dockyard</div>
+              <div class="mission-meta">
+                <span id="mission-progress">0/1</span>
+                <span id="mission-timer">00:45</span>
+              </div>
+            </div>
+            <div class="vehicle-pill hidden" id="vehicle-pill">
+              <span id="vehicle-name">MIARA GT</span>
+              <span class="vehicle-speed" id="vehicle-speed">0 MPH</span>
+            </div>
+          </div>
+
+          <!-- Right: Score, Wanted Stars, Vitals, Weapon, Menu -->
+          <div class="hud-right">
+            <div class="score-row">
+              <span class="multiplier" id="hud-mult">x1</span>
+              <span class="cash" id="hud-cash">$0000000</span>
+            </div>
+            <div class="wanted-row" id="wanted-row" aria-label="Wanted level">
+              <span class="star" data-star="1">★</span>
+              <span class="star" data-star="2">★</span>
+              <span class="star" data-star="3">★</span>
+              <span class="star" data-star="4">★</span>
+              <span class="star" data-star="5">★</span>
+            </div>
+            <div class="vitals-row">
+              <div class="vital-bar hp-bar">
+                <div class="vital-fill hp-fill" id="hud-hp"></div>
+                <span class="vital-text" id="hud-hp-text">100</span>
+              </div>
+              <div class="vital-bar armor-bar">
+                <div class="vital-fill armor-fill" id="hud-armor"></div>
+                <span class="vital-text" id="hud-armor-text">0</span>
+              </div>
+            </div>
+            <div class="hud-actions-row">
+              <button class="hud-chip weapon-chip" id="hud-weapon-btn" type="button" title="Switch weapon">
+                <span id="hud-weapon-name">PISTOL</span>
+                <span class="weapon-ammo" id="hud-weapon-ammo">∞</span>
+              </button>
+              <button class="hud-chip icon-chip" id="hud-radio-btn" type="button" title="Cycle radio station">
+                <span id="hud-radio-label">FM: OFF</span>
+              </button>
+              <button class="hud-chip icon-chip" id="hud-pause-btn" type="button" aria-label="Pause">
+                ❚❚
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- GTA2-Style Center Arcade Banner -->
+        <div class="banner-wrap" id="banner-wrap">
+          <div class="banner-title" id="banner-title"></div>
+          <div class="banner-sub" id="banner-sub"></div>
+        </div>
+
+        <!-- Context Prompt (Payphone / Spray Shop / Vehicle Nearby) -->
+        <div class="context-prompt hidden" id="context-prompt"></div>
+
+        <!-- Touch Controls Overlay (iPhone 17 Pro Max optimized) -->
+        <div class="touch-layer" id="touch-layer">
+          <!-- Left Virtual Analog Stick Zone -->
+          <div class="stick-zone" id="stick-zone">
+            <div class="stick-base" id="stick-base">
+              <div class="stick-ring"></div>
+              <div class="stick-knob" id="stick-knob"></div>
+            </div>
+          </div>
+
+          <!-- Right Action Pad -->
+          <div class="action-pad" id="action-pad">
+            <!-- Top Row Secondary Buttons -->
+            <div class="action-row secondary-row">
+              <button class="ctrl-btn btn-small btn-driveby hidden" id="btn-driveby" type="button">
+                <span class="btn-icon">◎</span>
+                <span class="btn-label">SHOOT</span>
+              </button>
+              <button class="ctrl-btn btn-small btn-weapon" id="btn-weapon" type="button">
+                <span class="btn-icon">⌖</span>
+                <span class="btn-label">WPN</span>
+              </button>
+              <button class="ctrl-btn btn-small btn-jack" id="btn-jack" type="button">
+                <span class="btn-icon">🚗</span>
+                <span class="btn-label" id="btn-jack-label">CAR</span>
+              </button>
+            </div>
+
+            <!-- Main Row: On-Foot = SPRINT + FIRE | Driving = DRIFT/REV + GAS/FIRE -->
+            <div class="action-row primary-row">
+              <button class="ctrl-btn btn-med btn-alt" id="btn-alt" type="button">
+                <span class="btn-icon" id="btn-alt-icon">⚡</span>
+                <span class="btn-label" id="btn-alt-label">SPRINT</span>
+              </button>
+              <button class="ctrl-btn btn-big btn-fire" id="btn-fire" type="button">
+                <span class="btn-icon" id="btn-fire-icon">◎</span>
+                <span class="btn-label" id="btn-fire-label">FIRE</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title Screen -->
+      <div id="title-screen" class="overlay-screen">
+        <div class="title-card">
+          <div class="title-badge">ANYWHERE CITY // SECTOR 2</div>
+          <h1 class="game-logo">
+            <span class="logo-neon">NEON CITY</span>
+            <span class="logo-two">2</span>
+          </h1>
+          <p class="title-tagline">
+            Respect is everything. Hijack rides, answer ringing payphones, outrun 5-star police pursuits, and rule all three syndicates.
+          </p>
+
+          <div class="career-strip" id="career-strip">
+            <div class="career-stat">
+              <span class="stat-label">BEST CASH</span>
+              <span class="stat-val" id="stat-best-cash">$0</span>
+            </div>
+            <div class="career-stat">
+              <span class="stat-label">JOBS DONE</span>
+              <span class="stat-val" id="stat-jobs">0</span>
+            </div>
+            <div class="career-stat">
+              <span class="stat-label">STATUS</span>
+              <span class="stat-val" id="stat-mode">WEB</span>
+            </div>
+          </div>
+
+          <div class="title-buttons">
+            <button id="btn-play" class="primary-cta" type="button">PLAY NOW</button>
+            <button id="btn-install-guide" class="secondary-cta" type="button">
+              ADD TO IPHONE HOME SCREEN
+            </button>
+          </div>
+
+          <div class="controls-hint">
+            <span><strong>iPhone Touch:</strong> Left Thumb Stick • Fire / Gas • Drift • Car Jack</span>
+            <span><strong>Keyboard:</strong> WASD / Arrows • Space Fire/Drift • F Enter Car • Q Weapon • Shift Nitro</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- iOS Home Screen Install Modal -->
+      <div id="install-modal" class="overlay-screen modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>LAUNCH FROM IPHONE HOME SCREEN</h2>
+            <button id="btn-close-install" class="close-x" type="button" aria-label="Close">✕</button>
+          </div>
+          <div class="modal-body" id="install-modal-body">
+            <p class="modal-lead">
+              Play <strong>NEON CITY 2</strong> edge-to-edge on your iPhone 17 Pro Max with zero Safari bars and offline instant launch:
+            </p>
+            <ol class="install-steps">
+              <li>
+                <span class="step-num">1</span>
+                <div>
+                  <strong>Open this page in Safari</strong> on your iPhone 17 Pro Max.
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  Tap the <strong>Share</strong> icon <span class="ios-badge">↑</span> at the bottom of Safari.
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
+                </div>
+              </li>
+              <li>
+                <span class="step-num">4</span>
+                <div>
+                  Tap the <strong>NEON CITY 2</strong> icon on your Home Screen to launch full-screen!
+                </div>
+              </li>
+            </ol>
+            <div id="standalone-status" class="standalone-note hidden">
+              You are already running in full-screen Home Screen app mode!
+            </div>
+            <button id="btn-install-done" class="primary-cta" type="button">GOT IT</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause / Settings Modal -->
+      <div id="pause-modal" class="overlay-screen modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>PAUSED</h2>
+            <button id="btn-resume" class="close-x" type="button" aria-label="Resume">✕</button>
+          </div>
+          <div class="modal-body" id="pause-modal-body">
+            <div class="pause-settings">
+              <div class="setting-row">
+                <span>Master Audio</span>
+                <button id="btn-toggle-mute" class="toggle-btn" type="button">ON</button>
+              </div>
+              <div class="setting-row">
+                <span>Car Radio</span>
+                <button id="btn-pause-radio" class="toggle-btn" type="button">HEAD FM</button>
+              </div>
+              <div class="setting-row">
+                <span>Driving Steer</span>
+                <button id="btn-toggle-steer" class="toggle-btn" type="button">DIRECTIONAL</button>
+              </div>
+              <div class="setting-row">
+                <span>Show Touch Pad</span>
+                <button id="btn-toggle-touch" class="toggle-btn" type="button">AUTO</button>
+              </div>
+            </div>
+            <div class="pause-actions">
+              <button id="btn-pause-resume" class="primary-cta" type="button">RESUME</button>
+              <button id="btn-pause-restart" class="secondary-cta" type="button">NEW RUN</button>
+              <button id="btn-pause-install" class="secondary-cta" type="button">HOME SCREEN GUIDE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wasted / Busted Screen -->
+      <div id="gameover-modal" class="overlay-screen modal-backdrop hidden">
+        <div class="modal-card gameover-card">
+          <div class="gameover-title" id="gameover-title">WASTED</div>
+          <p class="gameover-sub" id="gameover-sub">Hospital patched you up. Keep your weapons? Not this time.</p>
+          <div class="career-strip">
+            <div class="career-stat">
+              <span class="stat-label">RUN CASH</span>
+              <span class="stat-val" id="go-cash">$0</span>
+            </div>
+            <div class="career-stat">
+              <span class="stat-label">JOBS</span>
+              <span class="stat-val" id="go-jobs">0</span>
+            </div>
+            <div class="career-stat">
+              <span class="stat-label">BEST</span>
+              <span class="stat-val" id="go-best">$0</span>
+            </div>
+          </div>
+          <button id="btn-respawn" class="primary-cta" type="button">BACK ON THE STREETS</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

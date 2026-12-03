@@ -1,0 +1,32 @@
+{
+  "name": "NEON CITY 2",
+  "short_name": "NEON CITY 2",
+  "description": "Retro-futuristic top-down open-world crime sandbox inspired by GTA2.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080a12",
+  "theme_color": "#080a12",
+  "categories": ["games", "action"],
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
